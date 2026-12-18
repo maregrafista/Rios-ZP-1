@@ -96,6 +96,13 @@ def qc(serie):
             a, b = bisect.bisect_left(o, o[i] - JANELA_QC), bisect.bisect_right(o, o[i] + JANELA_QC)
             viz = [atual[ks[j]] for j in range(a, b) if j != i]
             if len(viz) >= 3 and abs(atual[k] - st.median(viz)) > LIMITE_QC_M:
+                # Fim da série: enchente ou vazante rápida deixa a mediana dos vizinhos (só do lado passado) atrasada.
+                # Nos últimos 14 dias, leitura contínua com os vizinhos imediatos (passo ≤ 0,8 m) é mantida.
+                if o[i] >= o[-1] - 14:
+                    ant = [atual[ks[j]] for j in range(max(0, i - 2), i) if o[i] - o[j] <= 2]
+                    prox = [atual[ks[j]] for j in range(i + 1, min(len(ks), i + 3)) if o[j] - o[i] <= 2]
+                    if ant and abs(atual[k] - ant[-1]) <= 0.8 and (not prox or abs(prox[0] - atual[k]) <= 0.8):
+                        continue
                 ruins.append((k, st.median(viz)))
         if not ruins:
             break
